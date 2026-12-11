@@ -1,0 +1,18 @@
+@model ParticipantsViewModel
+@{ ViewData["Title"] = "Участники"; }
+<header class="stack"><h1 class="page-title">@Model.Meeting.Title</h1><partial name="_Tabs" /></header>
+<section class="win win--pink">
+    <div class="win__bar">Записались: @Model.Participants.Count</div>
+    <div class="win__body table-wrap">
+        <table class="stack">
+            <thead><tr><th>Пользователь</th><th>Email</th><th>Дата записи</th></tr></thead>
+            <tbody>
+                @foreach (var r in Model.Participants)
+                {
+                    <tr><td data-l="Пользователь">@r.Username</td><td data-l="Email">@r.Email</td><td data-l="Дата записи">@r.RegistrationDate.ToString("dd.MM.yyyy HH:mm")</td></tr>
+                }
+            </tbody>
+        </table>
+        @if (Model.Participants.Count == 0) { <div class="empty">Пока никто не записался.</div> }
+    </div>
+</section>

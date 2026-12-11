@@ -1,0 +1,110 @@
+@model MeetingDetailsViewModel
+@{
+    var m = Model.Meeting;
+    var cat = Categories.Find(m.Category);
+    ViewData["Title"] = m.Title;
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var country = Countries.Find(m.Country);
+}
+@* Страница карточки по структуре сайта: сверху широкий постер, ниже описание, справа плашки даты и места. *@
+<article class="evpage" style="--cat:@cat.Color">
+    <div class="evpage__banner grainy">
+        <img src="@m.CoverImageUrl" alt="" />
+        <div class="evpage__head">
+            <span class="tag">@cat.Short</span>
+            <h1 class="page-title">@m.Title</h1>
+            @if (m.Tags.Count > 0)
+            {
+                <div class="chips">
+                    @foreach (var t in m.Tags) { <a class="chip chip--mini" href="@Url.Action("Index", "Fandom", new { tag = t.Id })">#@t.Name</a> }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="evpage__grid">
+        <div class="stack">
+            <section class="win">
+                <div class="win__bar">Описание</div>
+                <div class="win__body">
+                    @foreach (var part in m.Description.Split("\n\n")) { <p>@part</p> }
+                    @if (!string.IsNullOrEmpty(m.AdditionalInfo)) { <p class="dim">@m.AdditionalInfo</p> }
+                </div>
+            </section>
+            <section class="win">
+                <div class="win__bar">Организатор</div>
+                <div class="win__body organizer">
+                    @if (!string.IsNullOrEmpty(m.OrganizerAvatarUrl)) { <img src="@m.OrganizerAvatarUrl" alt="" /> }
+                    <div><b>@m.OrganizerName</b><br /><span class="dim">@m.OrganizerBio</span></div>
+                </div>
+            </section>
+        </div>
+
+        <aside class="stack evpage__side">
+            <div class="plate plate--date">
+                <span class="plate__k">Дата</span>
+                <span class="plate__big">@m.EventDate.ToString("dd")</span>
+                <span class="plate__v">@m.EventDate.ToString("MMMM yyyy, dddd")</span>
+            </div>
+            <div class="plate plate--time">
+                <span class="plate__k">Начало</span>
+                <span class="plate__big">@m.EventDate.ToString("HH:mm")</span>
+            </div>
+            <div class="plate plate--place">
+                <span class="plate__k">Место</span>
+                <span class="plate__v">@m.Location</span>
+                <span class="plate__sub">
+                    @if (country is not null) { <a href="@Url.Action("Index", "Fandom", new { country = m.Country })">@country.Label</a><text> · </text> }
+                    <a asp-controller="Community" asp-action="Details" asp-route-id="@m.CommunityId">@m.CommunityName</a>
+                </span>
+            </div>
+
+            <section class="win win--pink">
+                <div class="win__bar">Запись</div>
+                <div class="win__body signup">
+                    <div class="signup__count">♥ <span data-count>@m.RegistrationCount</span> записались</div>
+                    @if (m.IsPast)
+                    {
+                        <p class="dim">Мероприятие завершилось.</p>
+                    }
+                    else if (!signedIn)
+                    {
+                        <button class="btn btn--pink" type="button" data-open-modal="auth-modal">+ Записаться</button>
+                    }
+                    else
+                    {
+                        <form class="js-signup" asp-action="Register" asp-route-id="@m.Id" method="post" data-state="out" hidden="@Model.IsRegistered">
+                            <button class="btn btn--pink" type="submit">+ Записаться</button>
+                        </form>
+                        <form class="js-signup" asp-action="Cancel" asp-route-id="@m.Id" method="post" data-state="in" hidden="@(!Model.IsRegistered)">
+                            <p class="pixel">Вы записаны ✓</p>
+                            <button class="btn btn--ghost" type="submit">Отменить запись</button>
+                        </form>
+                    }
+                    <div class="cardacts cardacts--inline" data-meeting="@m.Id">
+                        @if (signedIn)
+                        {
+                            <form method="post" asp-antiforgery="true" class="js-act" data-act="fav" action="@Url.Action("Toggle", "Favorites", new { id = m.Id, returnUrl = Context.Request.Path.ToString() })">
+                                <button class="cact cact--heart @(Model.IsFavorite ? "is-on" : "")" type="submit" aria-pressed="@(Model.IsFavorite ? "true" : "false")"
+                                        title="@(Model.IsFavorite ? "Убрать из избранного" : "В избранное")">♥</button>
+                            </form>
+                            <span class="dim">В избранное</span>
+                        }
+                        else
+                        {
+                            <button class="cact cact--heart" type="button" data-open-modal="auth-modal" title="В избранное">♥</button>
+                            <span class="dim">В избранное</span>
+                        }
+                    </div>
+                    @if (Model.IsOwner)
+                    {
+                        <div class="row">
+                            <a class="btn btn--s" asp-controller="Organizer" asp-action="EditEvent" asp-route-id="@m.Id">Редактировать</a>
+                            <a class="btn btn--s btn--ice" asp-controller="Organizer" asp-action="Participants" asp-route-id="@m.Id">Участники</a>
+                        </div>
+                    }
+                </div>
+            </section>
+        </aside>
+    </div>
+</article>
